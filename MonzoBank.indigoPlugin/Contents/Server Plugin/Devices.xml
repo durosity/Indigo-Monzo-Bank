@@ -1,0 +1,223 @@
+<?xml version="1.0"?>
+<Devices>
+    <!-- Auth Device -->
+    <Device type="custom" id="monzoAuthDevice">
+        <Name>Monzo Authentication</Name>
+        <ConfigUI>
+            <Field id="clientId" type="textfield">
+                <Label>Client ID:</Label>
+                <Description>Your Monzo API Client ID</Description>
+            </Field>
+            <Field id="clientSecret" type="textfield">
+                <Label>Client Secret:</Label>
+                <Description>Your Monzo API Client Secret</Description>
+            </Field>
+            <Field id="accessToken" type="textfield">
+                <Label>Access Token:</Label>
+                <Description>OAuth Access Token</Description>
+            </Field>
+            <Field id="refreshToken" type="textfield">
+                <Label>Refresh Token:</Label>
+                <Description>OAuth Refresh Token</Description>
+            </Field>
+            <Field id="tokenExpires" type="textfield" hidden="true">
+                <Label>Token Expires:</Label>
+            </Field>
+            <Field id="testConnectionSeparator" type="separator"/>
+            <Field id="testConnectionButton" type="button">
+                <Label></Label>
+                <Title>Test Connection</Title>
+                <CallbackMethod>buttonTestConnectionPressed</CallbackMethod>
+            </Field>
+            <Field id="testConnectionResult" type="label" fontSize="small" fontColor="darkgray">
+                <Label>Tests the current Access Token against the Monzo API. Saves are not required first — the test uses whatever is currently in the form fields above. Result is shown in the Indigo Event Log.</Label>
+            </Field>
+            <Field id="autoCreateSeparator" type="separator"/>
+            <Field id="autoCreateHeading" type="label">
+                <Label>Auto-Create Devices</Label>
+            </Field>
+            <Field id="accountNameTemplate" type="textfield" defaultValue="Monzo - &lt;Account Type&gt;">
+                <Label>Account name template:</Label>
+                <Description>Tokens: &lt;Account Type&gt;, &lt;Last 4&gt;, &lt;Account ID&gt;</Description>
+            </Field>
+            <Field id="potNameTemplate" type="textfield" defaultValue="Monzo - &lt;Account Type&gt; - &lt;Pot Name&gt;">
+                <Label>Pot name template:</Label>
+                <Description>Tokens: &lt;Account Type&gt;, &lt;Last 4&gt;, &lt;Account ID&gt;, &lt;Pot Name&gt;</Description>
+            </Field>
+            <Field id="autoCreateAccountsButton" type="button">
+                <Label></Label>
+                <Title>Auto-Create Accounts</Title>
+                <CallbackMethod>buttonAutoCreateAccountsPressed</CallbackMethod>
+            </Field>
+            <Field id="autoCreateAllButton" type="button">
+                <Label></Label>
+                <Title>Auto-Create Accounts AND All Pots</Title>
+                <CallbackMethod>buttonAutoCreateAllPressed</CallbackMethod>
+            </Field>
+            <Field id="autoCreateResult" type="label" fontSize="small" fontColor="darkgray">
+                <Label>Existing devices are detected by Monzo account/pot ID and skipped. Created devices land in the same folder as this Auth device. Save the device first to set the templates.</Label>
+            </Field>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status</TriggerLabel>
+                <ControlPageLabel>Status</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Updated</TriggerLabel>
+                <ControlPageLabel>Last Updated</ControlPageLabel>
+            </State>
+        </States>
+        <UiDisplayStateId>status</UiDisplayStateId>
+    </Device>
+    
+    <!-- Account Device -->
+    <Device type="custom" id="monzoAccountDevice">
+        <Name>Monzo Account</Name>
+        <ConfigUI>
+            <Field id="authDevice" type="menu">
+                <Label>Auth Device:</Label>
+                <List class="self" method="getAuthDeviceList" dynamicReload="true"/>
+            </Field>
+            <Field id="refreshAccountsButton" type="button">
+                <Label></Label>
+                <Title>Load Accounts</Title>
+                <CallbackMethod>buttonRefreshAccountsPressed</CallbackMethod>
+            </Field>
+            <Field id="accountId" type="menu">
+                <Label>Account:</Label>
+                <List class="self" method="getAccountList" dynamicReload="true"/>
+            </Field>
+            <Field id="autoCreatePotsSeparator" type="separator"/>
+            <Field id="autoCreatePotsButton" type="button">
+                <Label></Label>
+                <Title>Auto-Create Pots for This Account</Title>
+                <CallbackMethod>buttonAutoCreatePotsPressed</CallbackMethod>
+            </Field>
+            <Field id="autoCreatePotsHelp" type="label" fontSize="small" fontColor="darkgray">
+                <Label>Uses the Pot name template configured on the linked Auth device. Existing pot devices (matched by pot ID) are skipped. Save this device first if you've just changed the account.</Label>
+            </Field>
+            <Field id="aprSeparator" type="separator"/>
+            <Field id="estApr" type="textfield" defaultValue="">
+                <Label>Estimated APR (%):</Label>
+                <Description>Mainly useful for Flex/credit accounts. Leave blank for current/joint accounts. Adds APR% to the balance to give a rough "balance + 12 months interest" estimate. The Monzo API doesn't expose Flex interest, so this is only a sanity-check, not the figure shown in the Monzo app.</Description>
+            </Field>
+            <Field id="showAprInState" type="checkbox" defaultValue="true">
+                <Label>Show APR-adjusted in State column:</Label>
+                <Description>If APR is set: tick to display the APR-adjusted figure in the State column, untick to show the raw balance. The APR-adjusted value is always available as the 'balanceWithEstApr' state for use in triggers.</Description>
+            </Field>
+            <Field id="logTxSeparator" type="separator"/>
+            <Field id="logTransactions" type="checkbox" defaultValue="false">
+                <Label>Log transactions to Event Log:</Label>
+                <Description>When ticked, every incoming/outgoing transaction on this account writes a line to the Indigo Event Log (e.g. "£5.10 spent at Sainsbury's"). Requires "Use Webhooks" enabled in the plugin preferences with a working public URL - polling alone cannot see new transactions due to a Monzo API restriction. Pot transfers from this account are only logged here if the destination pot's own toggle is off, and vice versa, to avoid duplicates.</Description>
+            </Field>
+            <Field id="registeredWebhookId" type="textfield" defaultValue="" hidden="true">
+                <Label>Registered Webhook ID (internal):</Label>
+                <Description>Monzo's ID for this account's currently-registered webhook, if any. Used internally to clean up the old registration before creating a new one when the webhook URL changes or the plugin restarts - prevents duplicate webhooks accumulating on Monzo's side.</Description>
+            </Field>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Balance</TriggerLabel>
+                <ControlPageLabel>Balance</ControlPageLabel>
+            </State>
+            <State id="balance">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Available Balance</TriggerLabel>
+                <ControlPageLabel>Available Balance</ControlPageLabel>
+            </State>
+            <State id="totalBalance">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Total Balance</TriggerLabel>
+                <ControlPageLabel>Total Balance</ControlPageLabel>
+            </State>
+            <State id="spendToday">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Spend Today</TriggerLabel>
+                <ControlPageLabel>Spend Today</ControlPageLabel>
+            </State>
+            <State id="balanceWithEstApr">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Balance with Estimated APR</TriggerLabel>
+                <ControlPageLabel>Balance with Estimated APR</ControlPageLabel>
+            </State>
+            <State id="currency">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Currency</TriggerLabel>
+                <ControlPageLabel>Currency</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Updated</TriggerLabel>
+                <ControlPageLabel>Last Updated</ControlPageLabel>
+            </State>
+        </States>
+        <UiDisplayStateId>status</UiDisplayStateId>
+    </Device>
+    
+    <!-- Pot Device -->
+    <Device type="custom" id="monzoPotDevice">
+        <Name>Monzo Pot</Name>
+        <ConfigUI>
+            <Field id="accountDevice" type="menu">
+                <Label>Account Device:</Label>
+                <List class="self" method="getAccountDeviceList" dynamicReload="true"/>
+            </Field>
+            <Field id="refreshPotsButton" type="button">
+                <Label></Label>
+                <Title>Load Pots</Title>
+                <CallbackMethod>buttonRefreshPotsPressed</CallbackMethod>
+            </Field>
+            <Field id="potId" type="menu">
+                <Label>Pot:</Label>
+                <List class="self" method="getPotList" dynamicReload="true"/>
+            </Field>
+            <Field id="logPotTxSeparator" type="separator"/>
+            <Field id="logTransactions" type="checkbox" defaultValue="false">
+                <Label>Log pot transfers to Event Log:</Label>
+                <Description>When ticked, every deposit/withdrawal involving this pot writes a line to the Indigo Event Log (e.g. "£20.00 moved into Holiday Savings"). Requires "Use Webhooks" enabled in the plugin preferences with a working public URL - polling alone cannot see new transactions due to a Monzo API restriction. To avoid duplicates with the parent account's transaction log, transfers between accounts and pots are logged by whichever device has its toggle on; if both have it on, both lines are logged.</Description>
+            </Field>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Pot Balance</TriggerLabel>
+                <ControlPageLabel>Pot Balance</ControlPageLabel>
+            </State>
+            <State id="potName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Pot Name</TriggerLabel>
+                <ControlPageLabel>Pot Name</ControlPageLabel>
+            </State>
+            <State id="balance">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Balance</TriggerLabel>
+                <ControlPageLabel>Balance</ControlPageLabel>
+            </State>
+            <State id="currency">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Currency</TriggerLabel>
+                <ControlPageLabel>Currency</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Updated</TriggerLabel>
+                <ControlPageLabel>Last Updated</ControlPageLabel>
+            </State>
+            <State id="created">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Created Date</TriggerLabel>
+                <ControlPageLabel>Created Date</ControlPageLabel>
+            </State>
+            <State id="updated">
+                <ValueType>String</ValueType>
+                <TriggerLabel>API Updated Date</TriggerLabel>
+                <ControlPageLabel>API Updated Date</ControlPageLabel>
+            </State>
+        </States>
+        <UiDisplayStateId>status</UiDisplayStateId>
+    </Device>
+</Devices>

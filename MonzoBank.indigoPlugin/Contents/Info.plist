@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Monzo Bank</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.durosity.indigoplugin.monzobank</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>https://docs.monzo.com/</string>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>2.10.0</string>
+	<key>IwsApiVersion</key>
+	<string>1.0.0</string>
+	<key>PluginVersion</key>
+	<string>2.10.0</string>
+	<key>ServerApiVersion</key>
+	<string>3.0</string>
+</dict>
+</plist>

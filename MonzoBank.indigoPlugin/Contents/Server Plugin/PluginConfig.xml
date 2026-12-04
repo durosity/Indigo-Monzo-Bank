@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<PluginConfig>
+    <Field id="showDebugInfo" type="checkbox" defaultValue="false">
+        <Label>Show debug information in log:</Label>
+    </Field>
+    
+    <Field id="showBalanceInState" type="checkbox" defaultValue="true">
+        <Label>Show balance in State column:</Label>
+        <Description>If enabled, the device list shows £X.XX in the State column for accounts and pots. Disable to hide balances from anyone glancing at your Indigo dashboard.</Description>
+    </Field>
+    
+    <Field id="simpleSeparator1" type="separator"/>
+    
+    <Field id="useWebhooks" type="checkbox" defaultValue="false">
+        <Label>Use Webhooks:</Label>
+        <Description>Enables real-time transaction delivery from Monzo instead of relying on polling. Requires a public URL that Monzo's servers can reach - see instructions below. Leave off if you haven't set this up; the plugin works fine on polling alone for balance display.</Description>
+    </Field>
+    
+    <Field id="webhookUrl" type="textfield">
+        <Label>Public Webhook URL (base):</Label>
+        <Description>Your public base URL, reachable from the internet (e.g., https://monzo-webhook.yourdomain.com or http://your-ip:8765 - no trailing slash needed). Plugin appends a secret path automatically.</Description>
+    </Field>
+    
+    <Field id="webhookPort" type="textfield" defaultValue="8765">
+        <Label>Webhook Port:</Label>
+        <Description>Local port for webhook server (default: 8765). Only relevant for the local HTTP server itself - a tunnel's public hostname can map to this port however you've configured it.</Description>
+    </Field>
+    
+    <Field id="webhookPathSecret" type="textfield" hidden="true">
+        <Label>Webhook Path Secret (hidden):</Label>
+    </Field>
+    
+    <Field id="webhookFullUrlDisplay" type="textfield" readonly="true">
+        <Label>Full webhook URL (read-only):</Label>
+        <Description>This is the URL the plugin registers with Monzo. The "/whk-..." suffix is a randomly-generated path secret so that anything probing your public URL without it gets a plain 404. Generated automatically on first run; persists across restarts. Share only with Monzo.</Description>
+    </Field>
+    
+    <Field id="webhookInstructions" type="label" fontSize="small" fontColor="darkgray">
+        <Label>Webhook Setup (recommended: a tunnel, not direct port forwarding):
+1. Run a tunnel (Cloudflare Tunnel or Tailscale Funnel) on this Mac, pointing a public hostname at this Indigo server's webhook port (default 8765). This avoids exposing your home IP and sidesteps IPv6/firewall routing issues that can silently break direct port forwarding.
+2. Enter the tunnel's public base URL above (e.g., https://monzo-webhook.yourdomain.com - no path, no trailing slash).
+3. Tick "Use Webhooks" and save. The plugin appends a random secret path automatically and registers the full URL with Monzo.
+4. Make a small test transaction and check the Event Log for "Webhook received".
+
+Direct port forwarding (no tunnel) can still work, but has proven unreliable for some users - test carefully if you go this route. Either way, if webhooks aren't reaching the plugin, balance display still works fine via polling; only transaction-level features (Log Transactions, Transaction Matches triggers) need webhooks to actually see new activity, since Monzo's API has an SCA restriction that stops polling from ever seeing recent transactions on its own.</Label>
+    </Field>
+    
+    <Field id="simpleSeparator2" type="separator"/>
+    
+    <Field id="updateFrequency" type="textfield" defaultValue="60">
+        <Label>Polling Fallback Interval (minutes):</Label>
+        <Description>How often to poll when not using webhooks (default: 60)</Description>
+    </Field>
+</PluginConfig>

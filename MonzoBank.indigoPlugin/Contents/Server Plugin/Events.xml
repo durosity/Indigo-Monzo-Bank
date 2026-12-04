@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<Events>
+    <Event id="transactionMatches">
+        <Name>Transaction Matches...</Name>
+        <ConfigUI>
+            <Field id="infoLabel" type="label" fontSize="small" fontColor="darkgray">
+                <Label>Fires whenever a new transaction on the selected account matches
+the criteria below - at least one of Amount / Name Contains must be
+set. Use "Attach PDF From Folder" as the action in this trigger's own
+Action Group to find and attach a matching file automatically - its
+Transaction ID and Amount fields default to this match's own details
+via %%t:transactionId%% / %%t:amount%%, so there's usually nothing to
+change there.
+
+IMPORTANT: this requires "Use Webhooks" enabled in the plugin
+preferences, with a working public URL Monzo can reach (e.g. via a
+tunnel). Monzo's API has a restriction that stops plain polling from
+ever seeing new transactions after the first few minutes post-auth,
+so without webhooks actually delivering, this trigger will never fire
+for genuinely new activity.</Label>
+            </Field>
+
+            <Field id="accountDeviceId" type="menu">
+                <Label>Account:</Label>
+                <List class="indigo.devices" filter="self.monzoAccountDevice"/>
+            </Field>
+
+            <Field id="matchAmount" type="textfield" defaultValue="">
+                <Label>Amount (optional):</Label>
+                <Description>Matches the transaction's absolute value, regardless of whether
+Monzo's own API shows it as positive or negative. Can be a literal
+number, or a variable/device state reference (e.g. %%v:12345%% or
+%%d:12345:someState%%) - handy for something that changes regularly,
+like a weekly invoice total something else keeps updated, rather than
+retyping it here by hand each time.</Description>
+            </Field>
+
+            <Field id="matchNameContains" type="textfield" defaultValue="">
+                <Label>Name Contains (optional):</Label>
+                <Description>Case-insensitive substring match against the transaction's merchant
+name or description, whichever is present. Also supports a
+%%v:%%/%%d:%% reference, same as Amount above.</Description>
+            </Field>
+        </ConfigUI>
+    </Event>
+</Events>
