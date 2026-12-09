@@ -72,21 +72,20 @@ its own separate attachment. png/jpg/jpeg/pdf are all supported.</Description>
         <CallbackMethod>attachPdfFromFolder</CallbackMethod>
         <ConfigUI>
             <Field id="infoLabel" type="label" fontSize="small" fontColor="darkgray">
-                <Label>Use straight after a "Transaction Matches" trigger, in the same
-Action Group - the Transaction ID and Amount fields below default to
-that trigger's own match, via %%t:transactionId%% / %%t:amount%%, so
-there's usually nothing to change there. Finds a file in the given
+                <Label>Use as an action of a "Transaction Matches" trigger. Leave
+Transaction ID and Amount blank to use the transaction that fired the
+trigger - there's usually nothing to change there. Finds a file in the given
 folder whose name ends with " - amount" before the extension (e.g.
 "AA Invoice 26-11-2026 - 4663791 - 943.50.pdf") and uploads it to the
 transaction. Files already attached before are recognised and never
 uploaded twice, even if left in the folder or renamed.</Label>
             </Field>
 
-            <Field id="transactionId" type="textfield" defaultValue="%%t:transactionId%%">
+            <Field id="transactionId" type="textfield" defaultValue="">
                 <Label>Transaction ID:</Label>
             </Field>
 
-            <Field id="amount" type="textfield" defaultValue="%%t:amount%%">
+            <Field id="amount" type="textfield" defaultValue="">
                 <Label>Amount:</Label>
             </Field>
 

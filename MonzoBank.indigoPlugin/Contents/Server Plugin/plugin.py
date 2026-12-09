@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 """
-Monzo Bank Plugin for Indigo Domotics v2.10.0
+Monzo Bank Plugin for Indigo Domotics v2.10.2
 Connects to Monzo Bank API using webhooks for real-time updates
 Falls back to polling if webhooks unavailable
 """
@@ -10,6 +10,7 @@ Falls back to polling if webhooks unavailable
 import indigo
 import requests
 import json
+import re
 import os
 import hashlib
 import threading
@@ -202,7 +203,7 @@ class Plugin(indigo.PluginBase):
     
     ########################################
     def startup(self):
-        self.debugLog(u"Monzo Bank Plugin v2.10.0 starting up")
+        self.debugLog(u"Monzo Bank Plugin v2.10.2 starting up")
         
         if self.useWebhooks:
             self.startWebhookServer()
@@ -651,6 +652,27 @@ class Plugin(indigo.PluginBase):
             return matches[0]["id"]
         return None
 
+    @staticmethod
+    def _monzoSafeFileName(file_name):
+        """Monzo's /attachment/upload rejects file names containing spaces
+        (and other punctuation) with 400 "Invalid characters in file name";
+        letters, digits, '.', '-' and '_' are accepted. Runs of anything else
+        become a single '-', so "AA Invoice 09-12-2026 - TEST - 0.01.pdf"
+        is sent as "AA-Invoice-09-12-2026-TEST-0.01.pdf". Only the name sent
+        to Monzo changes - the local file is never renamed."""
+        stem, ext = os.path.splitext(file_name)
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "-", stem)
+        stem = re.sub(r"-{2,}", "-", stem).strip("-.") or "attachment"
+        ext = re.sub(r"[^A-Za-z0-9.]", "", ext)
+        return stem + ext
+
+    @staticmethod
+    def _raiseForMonzo(response, step):
+        """Like raise_for_status(), but keeps Monzo's own error message
+        (e.g. "Invalid characters in file name") in the exception."""
+        if response.status_code >= 400:
+            raise RuntimeError(f"{step} failed: HTTP {response.status_code} - {(response.text or '')[:200]}")
+
     def _upload_and_attach_file(self, access_token, transaction_id, file_path):
         """
         Uploads the given local file and attaches it to the given
@@ -683,10 +705,11 @@ class Plugin(indigo.PluginBase):
         upload_response = requests.post(
             "https://api.monzo.com/attachment/upload",
             headers=headers,
-            data={"file_name": file_name, "file_type": file_type, "content_length": str(len(file_bytes))},
+            data={"file_name": self._monzoSafeFileName(file_name), "file_type": file_type,
+                  "content_length": str(len(file_bytes))},
             timeout=15,
         )
-        upload_response.raise_for_status()
+        self._raiseForMonzo(upload_response, "Requesting upload slot")
         upload_info = upload_response.json()
 
         put_response = requests.put(
@@ -695,7 +718,7 @@ class Plugin(indigo.PluginBase):
             headers={"Content-Type": file_type, "Content-Length": str(len(file_bytes))},
             timeout=30,
         )
-        put_response.raise_for_status()
+        self._raiseForMonzo(put_response, "Uploading file")
 
         register_response = requests.post(
             "https://api.monzo.com/attachment/register",
@@ -703,7 +726,7 @@ class Plugin(indigo.PluginBase):
             data={"external_id": transaction_id, "file_url": upload_info["file_url"], "file_type": file_type},
             timeout=15,
         )
-        register_response.raise_for_status()
+        self._raiseForMonzo(register_response, "Attaching to transaction")
 
     ########################################
     # Attachment ledger (duplicate-upload protection)
@@ -749,17 +772,52 @@ class Plugin(indigo.PluginBase):
             except Exception as e:
                 self.debugLog(f"Could not save plugin prefs immediately (will save on shutdown): {e}")
 
-    def attachPdfFromFolder(self, action, dev):
+    ########################################
+    # Trigger event data
+    ########################################
+    @staticmethod
+    def _eventValue(event_data, key):
+        """Find `key` in the event_data Indigo passes to an action that ran
+        because a trigger fired. Data given via indigo.trigger.execute(...,
+        trigger_data=...) ends up in there; searched recursively so it's
+        found whether Indigo stores it at the top level or nested."""
+        if not event_data:
+            return ""
+        stack = [event_data]
+        while stack:
+            cur = stack.pop()
+            try:
+                items = list(cur.items())
+            except Exception:
+                continue
+            for k, v in items:
+                if k == key and v not in (None, ""):
+                    return str(v)
+                if hasattr(v, "items"):
+                    stack.append(v)
+        return ""
+
+    def _resolveFromTrigger(self, raw, event_data, key):
+        """Resolve an action field that can come from the firing trigger.
+        Blank, or the legacy '%%t:...%%' / an '%%e:...%%' token, means "use the
+        transaction that fired the trigger" (read from event_data). Anything
+        else is treated as a literal or normal %%v:/%%d: substitution.
+
+        Note: '%%t:...%%' is Indigo's *time* substitution, not trigger data -
+        earlier versions defaulted these fields to %%t:transactionId%% /
+        %%t:amount%%, which never resolved. Existing actions still holding
+        those defaults are handled here without needing to be edited."""
+        raw = (raw or "").strip()
+        if not raw or "%%t:" in raw or "%%e:" in raw:
+            return self._eventValue(event_data, key)
+        return self.substitute(raw).strip()
+
+    def attachPdfFromFolder(self, action, dev=None, caller_waiting_for_result=None, event_data=None):
         """
-        Use straight after a "Transaction Matches" trigger, in the same
-        Action Group - its Transaction ID and Amount fields default to
-        that trigger's own %%t:transactionId%% / %%t:amount%% match,
-        each expanded here via self.substitute() (the default value
-        alone being %%t:...%% text doesn't get expanded on its own -
-        this was a bug in the first cut of this action, caught before
-        it shipped to Mike: without the explicit substitute() call
-        below, an unedited default would arrive here as the literal,
-        unusable string "%%t:transactionId%%"). Finds a file in the
+        Use as an action of a "Transaction Matches" trigger. Leave the
+        Transaction ID and Amount fields blank to use the transaction that
+        fired the trigger - read from the event_data Indigo passes in (see
+        _resolveFromTrigger). Finds a file in the
         given folder whose name ends with " - <amount>" before its
         extension (e.g. "AA Invoice 26-11-2026 - 4663791 - 943.50.pdf"
         for amount 943.50 - the AA Instructor plugin's own "Fetch
@@ -775,16 +833,19 @@ class Plugin(indigo.PluginBase):
         props = action.props
         delete_after = bool(props.get("deleteAfterUpload", False))
         try:
-            transaction_id = self.substitute(props.get("transactionId", "")).strip()
-            amount_str = self.substitute(props.get("amount", "")).strip()
+            transaction_id = self._resolveFromTrigger(props.get("transactionId", ""), event_data, "transactionId")
+            amount_str = self._resolveFromTrigger(props.get("amount", ""), event_data, "amount")
             folder_path = self.substitute(props.get("folderPath", "")).strip()
+            if not transaction_id or not amount_str:
+                self.debugLog(f"Attach PDF From Folder: event_data received = {event_data!r}")
         except Exception as e:
             indigo.server.log(f"Attach PDF From Folder: substitution error: {e}",
                                type="Monzo Bank", isError=True)
             return
 
         if not transaction_id:
-            indigo.server.log("Attach PDF From Folder: no Transaction ID given.",
+            indigo.server.log("Attach PDF From Folder: no Transaction ID - run it from a "
+                               "\"Transaction Matches\" trigger, or enter one.",
                                type="Monzo Bank", isError=True)
             return
         try:
@@ -980,8 +1041,9 @@ class Plugin(indigo.PluginBase):
         plain "123.45" string) and merchant name/description are
         passed as trigger_data, so a subsequent action in that
         trigger's own Action Group - e.g. "Attach PDF From Folder" -
-        can reference them via %%t:transactionId%% / %%t:amount%% /
-        %%t:description%%. Declined transactions never match.
+        reads them from the event_data Indigo hands it, or a user can
+        reference them with %%e:"transactionId"%% / %%e:"amount"%% /
+        %%e:"description"%%. Declined transactions never match.
         """
         if tx.get("decline_reason"):
             return

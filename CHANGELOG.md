@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.10.2] - 2026-12-09
+
+### Fixed
+- **Attachments failed with "400 Bad Request" for files with spaces in their name** (e.g. `AA Invoice 09-12-2026 - 4663791 - 943.50.pdf`). Monzo's attachment API rejects spaces in file names ("Invalid characters in file name"). The name sent to Monzo now has spaces and other unsupported characters replaced with `-` (e.g. `AA-Invoice-09-12-2026-4663791-943.50.pdf`); the local file keeps its name.
+- Attachment errors now include Monzo's own error message rather than a bare HTTP status.
+
+## [2.10.1] - 2026-12-09
+
+### Fixed
+- **Attach PDF From Folder failed with "invalid Amount '%%t:amount%%'" when run from a Transaction Matches trigger.** Its Transaction ID and Amount fields defaulted to `%%t:transactionId%%` / `%%t:amount%%`, but in Indigo `%%t:…%%` is the *time* substitution, not trigger data, so they never resolved. The action now reads the matched transaction from the `event_data` Indigo passes to actions run by a trigger. Leave both fields blank to use the transaction that fired the trigger; existing actions still holding the old `%%t:` defaults are handled automatically and don't need editing.
+- Help text and README now describe `%%e:"transactionId"%%`, `%%e:"amount"%%` and `%%e:"description"%%` for using the match in other actions.
+
 ## [2.10.0] - 2026-12-03
 
 ### Fixed

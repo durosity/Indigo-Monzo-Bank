@@ -1,7 +1,7 @@
 # Monzo Bank Plugin for Indigo Domotics
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Plugin Version](https://img.shields.io/badge/version-2.10.0-blue.svg)](https://github.com/durosity/Indigo-Monzo-Bank/releases)
+[![Plugin Version](https://img.shields.io/badge/version-2.10.2-blue.svg)](https://github.com/durosity/Indigo-Monzo-Bank/releases)
 
 Surface your Monzo current, joint, business, Flex, Rewards and pot balances as native Indigo devices, with optional real-time transaction events, transaction-matching triggers, and automatic attachment of receipts/invoices to Monzo transactions.
 
@@ -140,7 +140,7 @@ Requires webhooks.
 - **Amount** (optional) — exact amount, e.g. `943.50`. Can be a variable reference like `%%v:12345%%` so it tracks a value something else keeps updated.
 - **Name Contains** (optional) — case-insensitive text matched against the merchant name or description
 
-At least one of Amount / Name Contains must be set. The matched transaction is passed to the trigger's actions as `%%t:transactionId%%`, `%%t:amount%%` and `%%t:description%%`. Requires webhooks.
+At least one of Amount / Name Contains must be set. The matched transaction is passed to the trigger's actions as event data: Attach PDF From Folder picks it up automatically, and other actions can use `%%e:"transactionId"%%`, `%%e:"amount"%%` and `%%e:"description"%%`. Requires webhooks.
 
 ---
 
@@ -150,7 +150,7 @@ At least one of Amount / Name Contains must be set. The matched transaction is p
 
 Designed to go straight after a **Transaction Matches** trigger, in that trigger's own actions.
 
-- **Transaction ID / Amount** — default to `%%t:transactionId%%` / `%%t:amount%%`, i.e. the transaction that fired the trigger. Usually nothing to change.
+- **Transaction ID / Amount** — leave blank to use the transaction that fired the trigger. Usually nothing to change.
 - **Folder Path** — folder containing your invoices.
 - **Delete file after upload** — deletes the file after a successful upload. **Off by default**; duplicate uploads are prevented either way.
 

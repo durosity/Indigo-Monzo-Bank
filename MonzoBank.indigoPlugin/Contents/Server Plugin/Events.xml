@@ -7,10 +7,10 @@
                 <Label>Fires whenever a new transaction on the selected account matches
 the criteria below - at least one of Amount / Name Contains must be
 set. Use "Attach PDF From Folder" as the action in this trigger's own
-Action Group to find and attach a matching file automatically - its
-Transaction ID and Amount fields default to this match's own details
-via %%t:transactionId%% / %%t:amount%%, so there's usually nothing to
-change there.
+actions to find and attach a matching file automatically - leave its
+Transaction ID and Amount blank and it uses this match's own details.
+In other actions, the match is available as %%e:"transactionId"%%,
+%%e:"amount"%% and %%e:"description"%%.
 
 IMPORTANT: this requires "Use Webhooks" enabled in the plugin
 preferences, with a working public URL Monzo can reach (e.g. via a
