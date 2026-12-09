@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<MenuItems>
+    <MenuItem id="menuTestConnection">
+        <Name>Test Connection...</Name>
+        <CallbackMethod>menuTestConnection</CallbackMethod>
+        <ConfigUI>
+            <Field id="instructions" type="label">
+                <Label>Tests the connection to the Monzo API using one of your Monzo Authentication devices. Result will appear in the Indigo Event Log.</Label>
+            </Field>
+            <Field id="authDevice" type="menu">
+                <Label>Auth Device:</Label>
+                <List class="self" method="getAuthDeviceList" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
+    <MenuItem id="menuRefreshAll">
+        <Name>Refresh All Data</Name>
+        <CallbackMethod>menuRefreshAll</CallbackMethod>
+    </MenuItem>
+    <MenuItem id="menuCleanUpWebhooks">
+        <Name>Clean Up Webhooks...</Name>
+        <CallbackMethod>menuCleanUpWebhooks</CallbackMethod>
+        <ConfigUI>
+            <Field id="instructions" type="label">
+                <Label>Removes every webhook Monzo has registered for each of your Monzo accounts, except the plugin's current one. Use this if you upgraded from an older version and webhook delivery is unreliable.
+
+Note: this also removes webhooks created by any other app connected to the same Monzo accounts. Progress appears in the Indigo Event Log.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
+</MenuItems>

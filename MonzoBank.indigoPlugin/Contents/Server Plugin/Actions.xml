@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<Actions>
+    <Action id="refreshAccount" deviceFilter="self.monzoAccountDevice,self.monzoPotDevice">
+        <Name>Refresh Account/Pot Data</Name>
+        <CallbackMethod>refreshAccount</CallbackMethod>
+        <ConfigUI>
+            <Field id="instructionsLabel" type="label">
+                <Label>This will immediately refresh the balance and pot information.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    
+    <Action id="refreshPots" deviceFilter="self.monzoPotDevice">
+        <Name>Refresh Pot Data</Name>
+        <CallbackMethod>refreshPots</CallbackMethod>
+        <ConfigUI>
+            <Field id="instructionsLabel" type="label">
+                <Label>This will immediately refresh the pot balance.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+
+    <Action id="attachFileToMatchingTransaction" deviceFilter="self.monzoAccountDevice">
+        <Name>Attach File To Matching Transaction...</Name>
+        <CallbackMethod>attachFileToMatchingTransaction</CallbackMethod>
+        <ConfigUI>
+            <Field id="instructionsLabel" type="label">
+                <Label>Finds a transaction on this account, within the given date range,
+matching the given amount (and, optionally, a name substring), then
+uploads and attaches the given image file(s) to it. Generic - every
+field below supports Indigo's own %%v:variableId%% /
+%%d:deviceId:stateId%% substitution, so any other plugin's own Action
+Group step (or a manually-built one) can feed these values in
+dynamically; this action has no knowledge of, or dependency on, any
+specific other plugin.</Label>
+            </Field>
+
+            <Field id="searchFromDate" type="textfield">
+                <Label>Search From Date (YYYY-MM-DD):</Label>
+            </Field>
+
+            <Field id="searchToDate" type="textfield">
+                <Label>Search To Date (YYYY-MM-DD):</Label>
+            </Field>
+
+            <Field id="matchAmount" type="textfield">
+                <Label>Amount To Match (e.g. 943.50):</Label>
+                <Description>Matches the transaction's absolute value, regardless of whether
+Monzo's own API shows it as positive or negative.</Description>
+            </Field>
+
+            <Field id="matchNameContains" type="textfield" defaultValue="">
+                <Label>Name Contains (optional):</Label>
+                <Description>Case-insensitive substring match against the transaction's merchant
+name or description, whichever is present (a bank transfer typically
+has no merchant, only a description). Leave blank to match on amount
+alone. If more than one transaction matches, nothing is attached -
+an ambiguous match is treated the same as no match, rather than
+guessing which one is right.</Description>
+            </Field>
+
+            <Field id="filePaths" type="textfield">
+                <Label>File Path(s):</Label>
+                <Description>One per line (or comma-separated) - each is uploaded and attached as
+its own separate attachment. png/jpg/jpeg/pdf are all supported.</Description>
+            </Field>
+        </ConfigUI>
+    </Action>
+
+    <Action id="attachPdfFromFolder" deviceFilter="self.monzoAccountDevice">
+        <Name>Attach PDF From Folder...</Name>
+        <CallbackMethod>attachPdfFromFolder</CallbackMethod>
+        <ConfigUI>
+            <Field id="infoLabel" type="label" fontSize="small" fontColor="darkgray">
+                <Label>Use straight after a "Transaction Matches" trigger, in the same
+Action Group - the Transaction ID and Amount fields below default to
+that trigger's own match, via %%t:transactionId%% / %%t:amount%%, so
+there's usually nothing to change there. Finds a file in the given
+folder whose name ends with " - amount" before the extension (e.g.
+"AA Invoice 26-11-2026 - 4663791 - 943.50.pdf") and uploads it to the
+transaction. Files already attached before are recognised and never
+uploaded twice, even if left in the folder or renamed.</Label>
+            </Field>
+
+            <Field id="transactionId" type="textfield" defaultValue="%%t:transactionId%%">
+                <Label>Transaction ID:</Label>
+            </Field>
+
+            <Field id="amount" type="textfield" defaultValue="%%t:amount%%">
+                <Label>Amount:</Label>
+            </Field>
+
+            <Field id="folderPath" type="textfield">
+                <Label>Folder Path:</Label>
+            </Field>
+
+            <Field id="deleteAfterUpload" type="checkbox" defaultValue="false">
+                <Label>Delete file after upload:</Label>
+                <Description>Deletes file after successful upload.  If unticked duplicate uploads are prevented</Description>
+            </Field>
+        </ConfigUI>
+    </Action>
+</Actions>
